@@ -1,0 +1,14 @@
+[
+    {
+        "description": "Lunch",
+        "category": "Food",
+        "type": "Expense",
+        "amount": 2000.0
+    },
+    {
+        "description": "Bonus",
+        "category": "Other",
+        "type": "Income",
+        "amount": 65000.0
+    }
+]
