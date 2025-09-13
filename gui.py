@@ -5,7 +5,7 @@ import json
 
 transactions = []
 
-# ========== Data Functions ==========
+# ====== Data Handling ======
 def load_data():
     global transactions
     try:
@@ -18,7 +18,7 @@ def save_data():
     with open("data.json", "w") as f:
         json.dump(transactions, f, indent=4)
 
-# ========== Logic ==========
+# ====== Core Functions ======
 def add_transaction_gui():
     try:
         desc = desc_entry.get().strip().title()
@@ -36,18 +36,25 @@ def add_transaction_gui():
         save_data()
         update_list()
         clear_fields()
-        messagebox.showinfo("Success", "Transaction Added Successfully!")
     except ValueError as e:
         messagebox.showerror("Error", str(e))
 
+def delete_transaction_gui():
+    selected = listbox.selection()
+    if not selected:
+        messagebox.showwarning("Warning", "Select a transaction to delete.")
+        return
+    index = listbox.index(selected[0])
+    confirm = messagebox.askyesno("Confirm", "Are you sure you want to delete this transaction?")
+    if confirm:
+        transactions.pop(index)
+        save_data()
+        update_list()
+
 def update_list():
-    # Clear existing
-    for row in listbox.get_children():
-        listbox.delete(row)
-    # Insert all
-    for i, t in enumerate(transactions):
-        tag = "even" if i % 2 == 0 else "odd"
-        listbox.insert("", "end", values=(t['description'], t['category'], t['type'], t['amount']), tags=(tag,))
+    listbox.delete(*listbox.get_children())
+    for t in transactions:
+        listbox.insert("", "end", values=(t['description'], t['category'], t['type'], t['amount']))
     update_summary()
 
 def update_summary():
@@ -55,69 +62,73 @@ def update_summary():
     expense = sum(t['amount'] for t in transactions if t['type'] == "Expense")
     balance = income - expense
     summary_label.config(
-        text=f"💰 Income: {income}     💸 Expense: {expense}     💵 Balance: {balance}"
+        text=f"Income: {income:.2f}   |   Expense: {expense:.2f}   |   Balance: {balance:.2f}"
     )
 
 def clear_fields():
     desc_entry.delete(0, tk.END)
     amount_entry.delete(0, tk.END)
 
-# ========== GUI Layout ==========
+# ====== UI ======
 root = tk.Tk()
-root.title("💼 Personal Finance Tracker")
-root.geometry("720x500")
-root.configure(bg="#f5f5f5")
-root.resizable(True, True)
+root.title("💰 Personal Finance Tracker")
+root.geometry("700x500")
+root.configure(bg="#f4f6f8")
+root.columnconfigure(0, weight=1)
+root.columnconfigure(1, weight=1)
 
-# --- Header ---
-header = tk.Label(root, text="Personal Finance Tracker", font=("Segoe UI", 20, "bold"), bg="#374151", fg="white", pady=10)
-header.pack(fill="x")
+style = ttk.Style()
+style.theme_use("clam")
+style.configure("Treeview.Heading", font=("Segoe UI", 11, "bold"), background="#374151", foreground="white")
+style.configure("Treeview", font=("Segoe UI", 10), rowheight=28)
 
-# --- Form Frame ---
-form_frame = tk.Frame(root, bg="#f5f5f5", pady=10)
-form_frame.pack(fill="x", padx=20)
+header = tk.Label(root, text="Personal Finance Tracker", bg="#374151", fg="white",
+                  font=("Segoe UI", 18, "bold"), pady=10)
+header.grid(row=0, column=0, columnspan=2, sticky="ew")
 
-tk.Label(form_frame, text="Description", bg="#f5f5f5").grid(row=0, column=0, padx=5, pady=5, sticky="e")
-desc_entry = tk.Entry(form_frame, width=20)
+# Input Fields
+form_frame = tk.Frame(root, bg="#f4f6f8")
+form_frame.grid(row=1, column=0, columnspan=2, pady=10)
+
+tk.Label(form_frame, text="Description", bg="#f4f6f8").grid(row=0, column=0, padx=5, pady=5, sticky="e")
+desc_entry = tk.Entry(form_frame, width=25)
 desc_entry.grid(row=0, column=1, padx=5, pady=5)
 
-tk.Label(form_frame, text="Category", bg="#f5f5f5").grid(row=0, column=2, padx=5, pady=5, sticky="e")
+tk.Label(form_frame, text="Category", bg="#f4f6f8").grid(row=1, column=0, padx=5, pady=5, sticky="e")
 category_var = tk.StringVar(value="Food")
-ttk.Combobox(form_frame, textvariable=category_var, values=["Food", "Travel", "Bills", "Other"], width=18).grid(row=0, column=3, padx=5, pady=5)
+ttk.Combobox(form_frame, textvariable=category_var, values=["Food", "Travel", "Other"],
+             state="readonly", width=22).grid(row=1, column=1, padx=5, pady=5)
 
-tk.Label(form_frame, text="Amount", bg="#f5f5f5").grid(row=1, column=0, padx=5, pady=5, sticky="e")
+tk.Label(form_frame, text="Amount", bg="#f4f6f8").grid(row=0, column=2, padx=5, pady=5, sticky="e")
 amount_entry = tk.Entry(form_frame, width=20)
-amount_entry.grid(row=1, column=1, padx=5, pady=5)
+amount_entry.grid(row=0, column=3, padx=5, pady=5)
 
-tk.Label(form_frame, text="Type", bg="#f5f5f5").grid(row=1, column=2, padx=5, pady=5, sticky="e")
+tk.Label(form_frame, text="Type", bg="#f4f6f8").grid(row=1, column=2, padx=5, pady=5, sticky="e")
 type_var = tk.StringVar(value="Expense")
-ttk.Combobox(form_frame, textvariable=type_var, values=["Income", "Expense"], width=18).grid(row=1, column=3, padx=5, pady=5)
+ttk.Combobox(form_frame, textvariable=type_var, values=["Income", "Expense"],
+             state="readonly", width=17).grid(row=1, column=3, padx=5, pady=5)
 
-tk.Button(form_frame, text="➕ Add Transaction", command=add_transaction_gui, bg="#2563eb", fg="white",
-          font=("Segoe UI", 10, "bold"), relief="flat", padx=10, pady=5).grid(row=2, column=0, columnspan=4, pady=10)
+# Buttons
+btn_frame = tk.Frame(root, bg="#f4f6f8")
+btn_frame.grid(row=2, column=0, columnspan=2, pady=5)
+tk.Button(btn_frame, text="➕ Add Transaction", command=add_transaction_gui, bg="#22c55e",
+          fg="white", font=("Segoe UI", 10, "bold"), padx=10, pady=5).grid(row=0, column=0, padx=10)
+tk.Button(btn_frame, text="🗑 Delete Selected", command=delete_transaction_gui, bg="#ef4444",
+          fg="white", font=("Segoe UI", 10, "bold"), padx=10, pady=5).grid(row=0, column=1, padx=10)
 
-# --- Table Frame ---
-table_frame = tk.Frame(root, bg="#f5f5f5")
-table_frame.pack(fill="both", expand=True, padx=20)
-
+# Table
 cols = ("Description", "Category", "Type", "Amount")
-listbox = ttk.Treeview(table_frame, columns=cols, show="headings", height=10)
+listbox = ttk.Treeview(root, columns=cols, show="headings", height=10)
 for c in cols:
     listbox.heading(c, text=c)
-    listbox.column(c, anchor="center", width=150)
+listbox.grid(row=3, column=0, columnspan=2, padx=15, pady=10, sticky="nsew")
 
-# Add striped row styles
-listbox.tag_configure("even", background="#e5e7eb")
-listbox.tag_configure("odd", background="#ffffff")
+# Summary
+summary_label = tk.Label(root, text="Income: 0 | Expense: 0 | Balance: 0",
+                         font=("Segoe UI", 12, "bold"), bg="#f4f6f8", fg="#374151")
+summary_label.grid(row=4, column=0, columnspan=2, pady=10)
 
-listbox.pack(fill="both", expand=True)
-
-# --- Summary Bar ---
-summary_label = tk.Label(root, text="💰 Income: 0     💸 Expense: 0     💵 Balance: 0",
-                         font=("Segoe UI", 12, "bold"), bg="#111827", fg="white", pady=8)
-summary_label.pack(fill="x", side="bottom")
-
-# ========== Start ==========
+# Init
 load_data()
 update_list()
 root.mainloop()
